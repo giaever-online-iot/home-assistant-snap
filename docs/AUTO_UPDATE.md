@@ -14,8 +14,9 @@ The workflow (`.github/workflows/auto-update.yml`) performs the following steps:
 
 2. **Build and Test** (only if new version found and no PR exists)
    - Updates the `version` field in `snapcraft.yaml`
-   - Builds the snap using `snapcore/action-build`
-   - Reviews the snap using `diddlesnaps/snapcraft-review-action`
+   - Downloads the matching Home Assistant wheel and applies the snap patches in order to a disposable copy
+   - If a patch conflicts, invokes Copilot CLI to repair the existing patches, then checks the changed files, reapplies the patches to a fresh copy, and runs snap behavior checks
+   - Builds the snap with Snapcraft and LXD, and reviews it with `review-tools.snap-review`
    - Uploads the built snap as an artifact (available for 30 days)
 
 3. **Create Pull Request**
@@ -54,7 +55,7 @@ The snap is built and tested **before** the PR is created, ensuring only success
 1. **Check the PR details**: Review the version number and changelog link
 2. **Verify build passed**: The snap was already built and tested in the workflow
 3. **Download and test** (optional): Download the pre-built snap artifact from the workflow run
-4. **Review the changes**: Verify only the version field changed in `snapcraft.yaml`
+4. **Review the changes**: Verify the version and carefully review any agent-repaired patches, including their snap-specific behavior
 5. **Check for breaking changes**: Review Home Assistant's release notes
 6. **Merge when ready**: Merge the PR to accept the update
 
@@ -109,13 +110,11 @@ This matches only stable versions like `2025.11.1` and excludes beta versions li
 
 For the workflow to work properly, ensure:
 
-1. **Repository Secrets**: The workflow uses `GITHUB_TOKEN` (automatically provided)
-2. **Write Permissions**: The workflow needs permission to:
-   - Create pull requests
-   - Build snaps (uses GitHub Actions runners)
+1. **Repository Secrets**: The workflow uses `GITHUB_TOKEN` (automatically provided).
+2. **Permissions**: The workflow requests `contents`, `pull-requests`, `issues`, and `copilot-requests` write permissions. Enable GitHub Actions pull request creation in repository settings.
+3. **Copilot CLI**: Patch repair requires access to Copilot CLI billed to the organization and a policy that permits its use from GitHub Actions. Copilot is only invoked on a patch conflict; no personal access token is required when the policy permits the workflow token.
 
-Configure these in your repository settings under:
-- Settings → Actions → General → Workflow permissions → "Allow GitHub Actions to create and approve pull requests"
+If the wheel cannot be downloaded, a patch is malformed, Copilot is unavailable, the repair changes unauthorized files, or validation fails, the workflow fails without creating a PR. Automated checks and a successful build do not replace human review of repaired patches.
 
 ## Testing Workflow
 
@@ -145,4 +144,5 @@ Remember that Home Assistant uses major version channels. After a successful aut
 ## Related Files
 
 - `.github/workflows/auto-update.yml` - Main workflow
+- `.github/scripts/check_patches.py` - Patch preflight and validation
 - `snap/snapcraft.yaml` - Snap configuration
