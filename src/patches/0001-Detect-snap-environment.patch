@@ -87,10 +87,10 @@ index 9720bbd4ca3..1b11d59797a 100644
  
  @cache
  def is_docker_env() -> bool:
-@@ -162,7 +165,7 @@ def install_package(
-         abs_target = os.path.abspath(target)
-         args += ["--target", abs_target]
-     elif (
+@@ -175,7 +178,7 @@ def install_package(
+     if constraints is not None:
+         args += ["--constraint", constraints]
+     if (
 -        not is_virtual_env()
 +        (not is_virtual_env() or is_snap_env())
          and not (any(var in env for var in _UV_ENV_PYTHON_VARS))
