@@ -13,6 +13,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Test patch preflight
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 -m unittest discover -s .github/scripts -p 'test_check_patches.py' -v
+
       # Drive snapcraft directly instead of snapcore/action-build@v1 (Node 20)
       # and diddlesnaps/snapcraft-review-action@v1 (Node 12), both of which
       # emit GitHub "Node.js is deprecated" warnings and have no Node 24
